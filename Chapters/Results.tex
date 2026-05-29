@@ -1,0 +1,211 @@
+\chapter{Results}\label{Results}
+
+This section discusses the results obtained from running track-fitting experiments on the datasets described in Section~\ref{Data} using the models outlined in Section~\ref{Methodology}.
+
+\section{ToyTrack fitting}
+
+The ToyTrack data is notably simple: given 2D tracks $x, y$, the models must predict the transverse momentum $p_t$. As a baseline, the performance of a scikit-learn linear regression was first evaluated to assess whether a simple model could suffice.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metric} & \textbf{Train} & \textbf{Test} \\
+\midrule
+MSE        & 6.29084  & 7.92437   \\
+R-squared  & 0.06172  & $-$0.14599  \\
+\bottomrule
+\end{tabular}
+\caption{Linear regression on ToyTrack}
+\label{tab:linear_regression}
+\end{table}
+
+The metrics in Table~\ref{tab:linear_regression} are poor. The MSE is quite high relative to the range of $p_t \in [0, 5]$, and this is further supported by a low $R^2$ value. The $R^2$ statistic measures how well the regression line approximates the actual data, with a value close to 1.0 being desirable. Clearly, a linear model is insufficient for this task.
+
+A simple MLP with hidden dimensions of $[128, 64, 32]$ was also evaluated as a stronger baseline. It learned the dataset well, achieving a test loss of $1.38 \times 10^{-2}$, confirming that the task is learnable and providing a reference point for the Transformer.
+
+\subsection{Benchmarks and Inference}
+
+The Transformer was then evaluated on the same task. Unlike the MLP, the choice of hyperparameters was critical: poor choices led to exploding gradients or overfitting. A custom early stopping mechanism was implemented to halt training only in the case of overfitting. An interesting training dynamic was observed where the loss appeared to overfit initially, but would recover and converge to a better solution after a critical point, a behaviour sometimes referred to as double descent. The Lightning framework's automated checkpointing ensured the best model checkpoint was retained.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includesvg[width=\textwidth]{images/transf_q_train_loss}
+        \caption{Transformer quantile loss}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includesvg[width=\textwidth]{images/train_trans_mse_loss}
+        \caption{Transformer MSE loss}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includesvg[width=\textwidth]{images/train_nn_loss}
+        \caption{Neural network MSE loss}
+    \end{subfigure}
+    \caption{Training loss curves on ToyTrack}
+    \label{fig:toytrack_losses}
+\end{figure}
+
+Figure~\ref{fig:toytrack_losses} shows the training loss curves for all three models. The transformer curves exhibit more variability than the MLP, reflecting the sensitivity to hyperparameters noted above.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lc}
+\toprule
+\textbf{Predictive Model} & \textbf{MAE $\pm$ Uncertainty} \\
+\midrule
+Transformer with MSE loss  & $0.7569 \pm 0.0018$ \\
+Transformer with quantile loss     & $0.847  \pm 0.0019$ \\
+Neural Network             & $0.0889 \pm 0.0002$ \\
+Least Squares              & $0.0386 \pm 0.0003$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparative evaluation of predictive models on ToyTrack}
+\label{tab:toytrack_benchmark}
+\end{table}
+
+Table~\ref{tab:toytrack_benchmark} presents the benchmark performance of all models, evaluated using Mean Absolute Error (MAE) with uncertainty estimated through bootstrapping. The Transformer trained with MSE loss achieves a lower MAE than the one trained with quantile loss. However, both transformer variants are outperformed by the simpler MLP and the Least Squares baseline, which benefits from the fact that ToyTrack generates perfect circular tracks. This result is expected: the transformer's strength lies in modelling complex, noisy sequential data, and its advantage over simpler models is not yet apparent on this idealised dataset.
+
+
+\section{Fitting on TrackML dataset}
+
+\subsection{Data Loading Preprocessing Pipeline}
+
+The data loading pipeline presented the most significant engineering challenges. An initial on-the-fly preprocessing approach resulted in a training time of 23 hours for 20 epochs, which was clearly incompatible with the fast iteration needed for hyperparameter tuning. Investigation revealed that the GPU was severely underutilised even with a 22-million parameter model, due to the data pipeline failing to supply batches fast enough. A second pipeline that loaded the full dataset into main memory and used PyTorch's pinned memory and persistent workers resolved this bottleneck, reducing training time to 30 minutes for 50 epochs, a 48$\times$ speedup. GPU utilisation stabilised at a constant 97\% compared to fluctuating between 0\% and 100\% with the original approach.
+
+\begin{figure}[htbp]
+    \centering
+    \includesvg[width=0.8\textwidth]{images/workers}
+    \caption{Iteration time as a function of the number of dataloader workers}
+    \label{fig:workers}
+\end{figure}
+
+Figure~\ref{fig:workers} shows how iteration time decreases sharply as the number of workers increases, plateauing beyond approximately 10 workers. The trade-off is that loading the full dataset into main memory requires over 50\,GB of CPU RAM, which limits scalability. Batch size was also found to play a crucial role in training stability, with an optimal value of approximately 3,000.
+
+\subsection{Benchmarks and Inference}
+
+Table~\ref{tab:trackml_benchmark} reports the bootstrapped MAE for both $p_t$ and $p_z$ across the transformer variants and the conformal mapping baseline. The quantile loss transformer substantially outperforms the MSE transformer on both momentum components, reducing $p_t$ MAE from $0.2212$ to $0.0718$ and $p_z$ MAE from $0.7048$ to $0.4648$. The conformal mapping baseline achieves a $p_t$ MAE of $0.2695$, which is comparable to the MSE transformer, confirming that the quantile loss model is the strongest performer overall.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Metric} & \textbf{Transformer MSE} & \textbf{Transformer Qloss} & \textbf{Conformal} \\
+\midrule
+$p_t$ MAE & $0.2212 \pm 0.0003$ & $0.0718 \pm 0.0004$ & $0.2695 \pm 0.0353$ \\
+$p_z$ MAE & $0.7048 \pm 0.0018$ & $0.4648 \pm 0.0021$ & \\
+\bottomrule
+\end{tabular}
+\caption{Bootstrapped MAE for different models on the TrackML dataset. The conformal approach only predicts $p_t$.}
+\label{tab:trackml_benchmark}
+\end{table}
+
+The importance of the loss function choice is further illustrated by the training curves in Figure~\ref{fig:trackml_losses}. Training with quantile loss was more stable, converged faster, and reached a substantially lower final loss value compared to MSE training, which exhibited large spikes throughout.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includesvg[width=\textwidth]{images/qloss_tml}
+        \caption{Transformer quantile loss}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includesvg[width=\textwidth]{images/mse_loss}
+        \caption{Transformer MSE loss}
+    \end{subfigure}
+    \caption{Training loss curves on the TrackML dataset}
+    \label{fig:trackml_losses}
+\end{figure}
+
+Figure~\ref{fig:error_dist} provides further evidence of this difference. Both models produce distributions with a low error mode, indicating that the majority of predictions are accurate. However, the MSE model's distribution has a noticeably larger variance and a severe outlier at an absolute error of 120, whereas the quantile loss model's distribution is more concentrated around small errors with a much tighter tail. This suggests that the quantile loss model produces accurate predictions more consistently and is more robust to difficult examples.
+
+\begin{figure}[htbp]
+    \centering
+    \includesvg[width=\textwidth]{images/PT_error}
+    \caption{Distribution of the absolute error $|p_t^{\mathrm{pred}} - p_t^{\mathrm{true}}|$ for the MSE model (left) and quantile loss model (right)}
+    \label{fig:error_dist}
+\end{figure}
+
+\subsection{Interpretability}
+
+Understanding why the model produces a given output is important for establishing trust in its predictions. While full interpretability is difficult to achieve, the attention maps can at least confirm that the model attends to physically meaningful parts of the input. Figure~\ref{fig:attention_maps} shows the per-head attention maps across all layers for the MSE model. Each head focuses on a different part of the input sequence. In the first layer, attention is narrowly concentrated on specific regions, suggesting the model is extracting low-level features such as the positional information of each hit.
+
+\begin{figure}[htbp]
+    \centering
+    \includesvg[width=\textwidth]{images/attention_maps}
+    \caption{Attention maps per head per layer (MSE model)}
+    \label{fig:attention_maps}
+\end{figure}
+
+Figure~\ref{fig:aggregated_att} shows the attention aggregated over all heads. In layer~1, there is a strong focus on the beginning of the track, consistent with the model learning positional features. In layer~2, attention shifts toward the middle of the sequence, where information about the track's curvature is encoded, which is relevant for predicting $p_t$. In layer~3, the model attends more strongly to the end of the track, likely because the endpoint encodes information about the overall trajectory shape needed for predicting $p_z$. Overall, the attention patterns are physically interpretable and align with expectations.
+
+\begin{figure}[htbp]
+    \centering
+    \includesvg[width=\textwidth]{images/aggregated_att}
+    \caption{Heads aggregated attention maps per layer (MSE model)}
+    \label{fig:aggregated_att}
+\end{figure}
+
+The same analysis was carried out for the quantile loss model. The input sequence and corresponding particle trajectory are shown in Figure~\ref{fig:token_vis}(a) and Figure~\ref{fig:token_vis}(b) respectively. The quantile loss model produces a notably sparser attention map, which makes the learned patterns easier to interpret. Padding tokens are largely ignored, and heads 3, 6, and 8 in particular show this behaviour clearly: they attend slightly to padding in layer~1, then shift focus to the substantive tokens in layer~2. This sparsity likely contributes to the faster convergence observed during training.
+
+\begin{figure}[H]
+    \centering
+    % --- top row: token sequence and trajectory ---
+    \begin{subfigure}[b]{0.28\textwidth}
+        \centering
+        \begin{small}
+        \begin{verbatim}
+{20.9,  25.4,   -9.3}
+{44.8,  56.5,  -31.6}
+{70.5,  92.2,  -56.5}
+{101.3, 138.3, -87.8}
+{144.8, 212.2,-136.1}
+{193.3, 310.2,-198.0}
+{190.6, 304.3,-194.3}
+{241.1, 434.5,-273.6}
+{283.2, 596.5,-368.5}
+{304.5, 761.4,-463.2}
+{304.7, 764.8,-465.1}
+{300.7, 978.2,-588.2}
+{0.0,   0.0,    0.0}
+...
+        \end{verbatim}
+        \end{small}
+        \caption{Track token sequence}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.65\textwidth}
+        \centering
+        \includesvg[width=\textwidth]{images/tt_event}
+        \caption{Particle trajectory}
+    \end{subfigure}
+
+    \vspace{0.5em}
+
+    % --- bottom rows: attention maps at full width so wide aspect ratios render legibly ---
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includesvg[width=\textwidth]{images/attention_maps2}
+        \caption{Per-head attention maps (qloss)}
+    \end{subfigure}
+
+    \vspace{0.5em}
+
+    \begin{subfigure}[b]{0.6\textwidth}
+        \centering
+        \includesvg[width=\textwidth]{images/aggregated_att2}
+        \caption{Aggregated attention maps (qloss)}
+    \end{subfigure}
+
+    \caption{Token visualisation: input sequence, trajectory, and attention patterns for the quantile loss model}
+    \label{fig:token_vis}
+\end{figure}
+
+The aggregated attention in Figure~\ref{fig:token_vis}(d) shows that the beginning and end of the track receive the most weight in layer~2, consistent with their physical importance for computing $p_z$. The middle tokens receive more uniform attention, reflecting the approximately circular and well-behaved nature of the track, where each hit contributes equally to the estimate of $p_t$. In cases where the track is noisy, the attention between middle tokens becomes patchy, as the model must work harder to reconstruct the more complex radial trajectory.

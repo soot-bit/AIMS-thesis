@@ -1,0 +1,118 @@
+\chapter{Data}\label{Data}
+Data is the lifeblood of any machine learning experiment and is more often than not the difference between a robust, powerful model and a random generator. The concept "garbage in, garbage out" (GIGO) emphasises that the data must be clean and bias-free to yield good metrics. In this research, like in all ML experiments, we faced significant challenges in finding data for the track fitting experiments. Obtaining real-world data from facilities like CERN is often highly challenging also working with extremely large datasets can prove challenging. About a petabyte of collision data is produced every second in the LHC detectors. The detectors can be compared to digital cameras that capture more than 40 million images every second, or one billion proton-proton interactions every second  \cite{CernData}. For these reasons, we turned to ToyTrack, a simple Python library, and the TrackML dataset used in a Kaggle competition.
+
+
+\section{ToyTrack}
+ToyTrack is a modular open source python package designed to simulate synthetic Events from a particle physics experiment \cite{toytrack}. It is designed to be fast and easy to use, averaging 890 ms to generate one event with 100 particles. This is particularly useful for refining and testing tracking algorithms an proving a baseline for testing the algorithms as it can simulate perfect data without noise.
+
+
+To use ToyTrack, its modules should be implemented in the following manner:
+
+\textbf{ParticleGun}: This module is akin to a particle accelerator and allows for the sampling of particles with specific properties. A code snippet shows a particle gun instantiated to sample particles from a uniform distribution with some transverse momentum (\(pt\)) between 10 and 20 GeV, with initial direction phi 
+between \(-\pi\) and \(\pi\), and vertex positions \(vx\) and \(vy\) between \(-0.1\) and 0.1 cm. It is also possible to sample in 3D
+
+\begin{mintedbox}{python}
+from ToyTrack import ParticleGun, Detector, EventGenerator
+
+particle_gun = ParticleGun(dimension=2, pt=[2, 20], pphi=[-np.pi, np.pi], vx=[-0.1, 0.1], vy=[-0.1, 0.1])
+\end{mintedbox}
+
+
+
+
+\textbf{Detector}: This module simulates a barrel detector configuration that captures the position and momentum of particles passing through it. It can be customised in terms of radius, layers, and dimension.
+
+\begin{mintedbox}{python}
+detector = Detector(dimension=2).add_from_template('barrel', min_radius=0.5, max_radius=3, number_of_layers=10)
+\end{mintedbox}
+
+
+\textbf{EventGenerator}: This module brings together the particle gun and detector to generate events. The number of particles per event follows a specified distribution; in the example, a normal distribution with a mean of 10 and a standard deviation of 5 is used.
+
+\begin{mintedbox}{python}
+event = EventGenerator(particle_gun, detector, num_particles=[100, 5, 'normal']).generate_event()
+\end{mintedbox}
+
+\textbf{Data Access and Visualisation}: Once an event is generated, the particles, hits, and tracks are accessible through the event object. Separate CSV files are created for each, organising the data in a format consistent with what one would obtain from CERN. Additionally, ToyTrack provides built-in visualisation capabilities to plot the event \cite{toytrack}.
+
+\begin{mintedbox}{python}
+    particles = event.particles
+    hits = event.hits
+    tracks = event.tracks
+    event.display()
+\end{mintedbox}
+
+% \begin{figure}[h]
+%     \centering
+%     \includesvg[width=0.5\textwidth]{images/tt_event.svg}
+%     \caption{Toy track events}
+%     \label{fig:toytrack_events}
+% \end{figure}
+
+
+In the dataset the choice for distribution of both features and targets is a hyperparameter that can be adjusted in the particle gun, in the implementation used in this paper the target $p_t$ was uniformly distributed \(\mathcal{U}(1, 5)\), while the features $x, y$ coordinates had an approximately Gaussian distribution \(\mathcal{N}(0, 1)\). Although this dataset and its distribution are simple enough for a neural network to learn, it does not adequately reflect real-world track data. It fails to represent the complexity of actual track data, which has noise, outliers, and other complexities such as variable hit lengths.
+
+% \begin{figure}[H]
+%     \centering
+%     \includesvg[width=\textwidth]{images/toyt_dist.svg}
+%     \caption{Toy track distribution of data}
+%     \label{fig:toytrack_distr}
+% \end{figure}
+
+
+\section{TrackML}
+The TrackML dataset is a collection of about 9,000 separate events presented in a standard format of different CSV file formatting. Each event has 4 CSV files: hits, truth, cells, and particles, and is labelled by the identifier, which is the event ID. An example below shows the dataset files of the first two events.
+
+\begin{lstlisting}
+event000001001-hits.csv
+event000001001-cells.csv
+event000001001-particles.csv
+event000001001-truth.csv
+----------------------------------------------
+event000001002-hits.csv
+event000001002-cells.csv 
+event000001002-particles.csv
+event000001002-truth.csv
+\end{lstlisting}
+
+The dataset is originally intended for track finding. A solution for the Kaggle competition involves clustering the recorded measurements, or hits, for each event to group tracks, which are hits from the same initial particle. Each hit must be precisely and uniquely associated with its corresponding track for the solution to be effective. The particle trajectories and identification data come from a 10-layer 3D Silicon LHC detector from proton-proton collisions. Per event, approximately 10,000 particles are produced, resulting in a staggering 9 billion detector hits in the experiment.
+
+
+Each entry in the hits file has 3D cartesian coordinates for where a particle interacted with the detector and a ‘hit id’, which is the identifier for the hit throughout the event.   The finest level of detail within each detector module is called a cell, much like a pixel of an image. The cell CSV contains a mapping along with the deposited particle's charge information. On the other hand, information about every particle, including vertex positions and momenta “$vx, vy, vz, px, py, pz$”, and total recorded hits for that particle's “$nhits$”, is available in the particle file. The truth file has entries for  "$tx, ty, tz, tpx, tpy, tpz$", and weight. It also creates links between hits and producing particles "$particle\_id$". This methodical way of arranging the files guarantees consistency in the interpretation of data between files \cite{TML}.
+
+
+The hits data in the detector is the first distribution to be examined intuitively. Figure \ref{fig:image-a} shows a cross-sectional $x, y$ view of the detector and Figure \ref{fig:image-b} shows a 3D volumetric representation of the hits. The centre of the detector contains a dense concentration of hits, which is composed of smaller, closely spaced detector layers. As we move away from the centre of the detector and the global centre of the entire tracker, the density of hits decreases. This is because the area of the sphere increases with radius, but the number of particles doesn't increase or decrease. 
+
+% \textcolor{blue}{use SVG and complete in local machine}
+\begin{figure}[h!]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/hits_locs.png}
+        \caption{}
+        \label{fig:image-a}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.45\textwidth} 
+        \centering
+        \includegraphics[width=\textwidth]{images/hits_vols.png}
+        \caption{}
+        \label{fig:image-b}
+    \end{subfigure}
+    \caption{Hits recorded in detector}
+    \label{fig:2-hits}
+\end{figure}
+
+
+Momentum is the most important parameter in order to reconstruct a collision, and this is what the model will try to predict. In mechanics, knowledge of position and momentum fully describes a particle in its mechanics hence the need to have a clear understanding of the distributions of momenta.
+
+\begin{figure}[!h]
+    \includegraphics[width=\textwidth]{images/hits_p.png}
+    \caption{TrackML data distribution}
+    \label{fig:hits-momentum}
+\end{figure}
+
+
+A very interesting distribution emerges from Figure \ref{fig:hits-momentum} of hits. Many particles either have no hits or are normally centred around 12, which can be attributed to the momentum plots. Looking at the distribution of \(p_t\) and \(p_z\), many particles have very low momentum and hence don't register hits. This is quite natural since high-momentum particles are very rare and could either be the rare sought-after particles or just outliers. \(p_t\) follows an approximately exponential distribution while \(p_z\) has more of a Laplace distribution with most values clustered close to 0. For \(p_z\), the mean is nearly zero (0.0078) with a high standard deviation (7.36), indicating a significant spread in the data. The distribution is stretched by strong outliers on both the negative and positive ends. Despite this, the majority of values are clustered around the median, as evidenced by the comparatively narrow interquartile range (IQR) from -1.21 to 1.23 compared to the entire range. On the other hand, \(p_t\) has a very skewed distribution. Most values are within one unit around the mean (standard deviation 0.97), making it appear more predictable compared to \(p_z\). 
+
+

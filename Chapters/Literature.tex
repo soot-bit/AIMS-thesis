@@ -1,0 +1,140 @@
+\chapter{Related Work}
+In physics, The Standard Model provides a framework for understanding the fundamental particles and their interactions. It has been developed and refined over decades and has proven very successful at explaining experimental observations with gravity being the missing piece \cite{stdModel}. It was the discovery of the Higgs boson that marked the most celebrated triumph for the model in 2012, by researchers at the LHC \cite{HiggsBoson}. 
+
+In the Standard Model, elementary particles are classified as either fermions or bosons, depending on an intrinsic property called "spin". Fermions have 'half-integer' spin - \(\frac{1}{2}\)-spin - and follow the Fermi-Dirac distribution \cite{Fermi}, while bosons have 'integer' spin and follow the Bose-Einstein distribution \cite{Bose_1924}. Fermions are further divided into quarks and leptons. There are six types of quarks: up, down, charm, strange, top, and bottom. These quarks combine to form protons and neutrons through interactions via the strong force, mediated by gluons. Leptons, on the other hand, come in six flavours: the electron, tau, muon, and their associated neutrinos (electron neutrino, muon neutrino, and tau neutrino). Unlike quarks, leptons do not participate in strong force interactions. However, charged leptons (electron, muon, tau) do experience electromagnetic force due to their electric charge. The other class of particles, bosons, includes the Higgs boson and gauge bosons. The exchange of force-carrier particles, which are members of this class, produces three of the fundamental forces. Without force these particles would be scattered and never interact, hence by exchanging bosons, particles of matter can transfer discrete amounts of energy between them. Every fundamental force has a corresponding boson: the "gluon" carries the strong force, the "photon" carries the electromagnetic force, and the "W and Z bosons" carry the weak force. Physicists hypothesise that the corresponding force-carrying particle for gravity should be the "graviton," albeit it has not yet been discovered. The weak nuclear force, mediated by W and Z bosons, is important for processes like beta decay in radioactive atoms. Although termed 'weak' due to its relatively short range and lesser strength compared to the strong force, it is still orders of magnitude stronger than gravity. The strong nuclear force, mediated by gluons, binds quarks together within protons and neutrons and is responsible for the atomic stability \cite{Gaillard1999Mar, BibEntry2024Jun, Kibble2014Dec}. 
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\textwidth]{images/StM.png}
+    \caption{The Standard Model of Particle Physics \cite{stdModel_pic}}
+    \label{fig:standard-model}
+\end{figure}
+
+
+When a particle is created in a collision or decay event, particle detectors detect it and measure its momenta. Although most particle tracking devices don't show particle tracks directly, they do capture the tiny electrical signals that particles produce as they move through the device. Subsequently, computer software deciphers these signals in order to reconstruct the particle paths.
+
+There are three primary types of tracking detectors: gaseous tracking detectors, solid-state tracking detectors, and scintillating fibre trackers. Gaseous tracking detectors rely on the ionisation of charged particles within a volume of gas under a potential difference. When a charged particle passes through the gas, it ionises the gas molecules along its path, creating anions and cations. The electric field within the detector accelerates these charged particles toward electrodes, generating detectable electrical signals, and indicating the particle's path. Examples of gaseous tracking detectors include Multi-wire Proportional Chambers.
+
+Solid-state detectors, on the other hand, are commonly used in modern detectors due to their superior spatial resolution. When a charged particle passes an individual detector module, it knocks loose electrons, creating electron-hole pairs. These pairs are swept toward electrodes by the electric field, registering a hit. Unlike gas detectors, silicon detectors use small strips or pixels to record hits, rather than tracking the particle continuously through the silicon. Smaller modules offer better resolution \cite{Detectors}.
+
+\section{Charged Particles in a Magnetic Field}
+A charged particle \( q \) moving with some velocity \( \mathbf{v} \) in an electromagnetic field \( \mathbf{B} \) experiences a Lorentz force  \(\mathbf{F} = q (\mathbf{v} \times \mathbf{B}) \). Because these particles move with speeds close to the speed of light, relativistic effects are significant, and the force acting on a particle is the time derivative of the relativistic momentum \( \frac{d(\gamma m \mathbf{v})}{dt} = q (\mathbf{v} \times \mathbf{B}) \). The equation of motion of the particle is then
+
+\begin{equation}
+\label{eq:newton}
+     \dot{\mathbf{p}} = q (\mathbf{v} \times \mathbf{B})
+\end{equation}
+
+Here, \( \times \) denotes the cross product, hence that the force is perpendicular to both the plane of the velocity of the particle and the magnetic field. If the initial velocity of the particle has a component parallel to the magnetic field, the particle will move in a helical path. The velocity component parallel to the magnetic field \( v_\parallel \) remains constant, while the perpendicular component \( v_\perp \) causes circular motion of radius \(r = \frac{p}{qB}\). The resulting motion is a combination of circular motion in the plane perpendicular to the magnetic field and uniform motion along the direction of the field, leading to a helical trajectory.
+
+To fully describe the trajectory of a charged particle, it is necessary to consider its degrees of freedom. Degrees of freedom refer to the number of independent parameters required to uniquely determine the state of a physical system. For a charged particle, the momentum components \( p_x, p_y, p_z \) and the velocity components \( v_x, v_y, v_z \) are needed, giving a total of six parameters. However, the choice of parameters will depend on the reference frame or the specific requirements of the analysis. For instance, in some common reference frames, the transverse momentum \( p_T = \sqrt{p_y^2 + p_z^2} \) is often used. This reduces the degrees of freedom to five, as \( p_T \) condenses the information of two momentum components into a single parameter. Different tracking detectors and experimental setups use different parameterisations depending on their design and the specific aspects of the particle's trajectory they aim to measure. A choice of these track parameters is known as track parameterisation and more frequently, track quantities are chosen in relation to a surface. These surfaces are usually detector surfaces, which have the advantage that, instead of using a global reference frame—which would otherwise be continuous and computationally expensive — transformations and error propagations are more straightforward in a local frame. For example, Kalman filters used in tracking are more effective when applied locally. An example parameterisation is shown below.
+
+\begin{equation}\label{eq:state}
+    \mathbf{x} = (l_0, l_1, \varphi, \theta, q/p, t)
+\end{equation}
+
+
+Here, \( l_0 \) and \( l_1 \) denote the local coordinates on the relevant surface. The angle \(\phi\) ranges from \(-\pi\) to \(\pi\), representing the azimuth angle in the transverse plane. The angle \(\theta\) ranges from 0 to \(\pi\) and signifies the polar angle relative to the positive \( z \)-axis.  Figure \ref{fig:Param 1} (a) shows local coordinates and Figure \ref{fig:Param 1} (b) shows the polar angles in the global reference.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/parameters.png}
+    \caption{Parametrisation \cite{Nutshell}}
+    \label{fig:Param 1}
+\end{figure}
+
+There is some uncertainty in track parameters which grows further away from the surface; this is shown in Figure \ref{fig:Param 1} by the green error bar and cone. A track model solves Equation \ref{eq:newton} under parametrisation. Quite often, the magnetic field is inhomogeneous, and an analytical solution does not exist. Therefore, one has to resort to a numerical approach.  The solutions to the equations of motion of particles predict the future position and momentum of a particle as it moves through different regions within a detector and show how the state vector changes as it traverses different surfaces. A track propagator function is used \( f_{j|i} \) to provide the relationship between state vectors at different surfaces \cite{Nutshell}.
+
+
+\section{Track Reconstruction}
+Track reconstruction is a critical and intensive part of data analysis in particle physics experiments. The primary aim is to extract information about the physical processes that occur during an event, which involves estimating track parameters such as momentum and charge at various points. The signals detected by the sensors need to be interpreted to map out the paths of the particles. Essentially, this process involves associating detector recordings with potential particles and grouping recordings from the same particle to reconstruct its trajectory. The key steps in track reconstruction include track finding, pattern recognition, and track fitting and as detectors and track reconstruction methods have become more complex, these steps have become more intertwined, and the process is not strictly sequential
+
+\subsection{Pattern Recognition  and Track Finding}
+Pattern recognition is a challenging step in track reconstruction. It involves grouping hits into clusters that likely belong to the same particle track. Raw detector read-outs are converted into spatial coordinates first, then from these coordinates they have to be grouped somehow to identify the tracks they belong to. This process requires algorithms that produce few fake tracks, which cannot be matched to a particle, and duplicate tracks, which are multiple tracks matched to a particle, while maintaining high efficiency in finding corresponding tracks for as many particles as possible. When particles interact with detectors, the hit coordinates can be thought of as being in pattern space, while the measured parameters describe the feature space. The relationship between the particle's properties (feature space) and the detector signals (pattern space) is governed by nature or simulation algorithms. The event is the collection of all signals produced by particle interactions. Scientists comb through the signals in the first stage of pattern recognition, to identify which ones are connected to the same particle. After that, to better understand the physical character of the entire event, they recreate the kinematical properties of each particle. Contemporary experiments aim to capture the interaction in its entirety, collecting all relevant particles generated during the process. The goal of pattern recognition and track finding is to convert these detector signals back into information about the particle's properties \cite{Grote}.
+
+Advanced algorithms are used to filter out noise and ensure that only genuine particle-induced hits are considered. A lot of basic techniques have been used that are non - Machine Learning, one example is the Hough Transform. This technique works by, identifying clusters of points that form parametric curves such as straight lines or circles. In its simplest form, it maps points \((x_i, y_i)\) in the image space to lines \(d = -x_ik + y_i\) in the Hough space, where the intersection of these lines indicates the parameters \((k, d)\) of the original line. To handle numerical instability for large slopes, an alternative parameterisation \(x \cos \theta + y \sin \theta = \rho\) is used, where \(\theta\) is the angle of the line normal and \(\rho\) is the perpendicular distance from the origin to the line. Each point \((x_i, y_i)\) in the image space maps to a sinusoid in the Hough space. For circle detection, the parameterisation \((x - x_c)^2 + (y - y_c)^2 = R^2\) is used, transforming points into a 3D Hough space. \cite{Azmi2016Jan}.
+
+Apart from the Hough Transform, Density-Based Spatial Clustering of Applications with Noise (DBSCAN) is a popular clustering algorithm. DBSCAN effectively separates hits from different particles by clustering hits according to their density. Hits that have at least a minimum number of neighbouring hits and are within a given distance $\epsilon$ from a core hit are included in the cluster; hits that do not meet the density criteria are classified as noise. In the complex environments of particle detectors, this method helps DBSCAN detect clusters of arbitrary shapes and handle noisy data effectively. DBSCAN groups particle detector hits to identify possible tracks in high-energy physics by effectively managing the detector's sparse and dense areas \cite{Ester1996}.
+
+
+
+\subsection{Track Fitting}
+Track fitting involves estimating the physical parameters of the particle's trajectory, such as its momentum, charge, and vertex position, as well as their corresponding uncertainties. This usually starts from the identified track at the particle's origin. It is generally assumed that measurement and interaction uncertainties follow a Gaussian distribution, making least-squares fitting a suitable option for parameter estimation.
+
+The Kalman filter has been documented and proven over time as the most optimal estimator of state vectors. It uses a sequence of prediction and update steps. For track fitting, the initial measurements $x_{0}$ are the starting state estimation found from track finding. The algorithm estimates the next state by using new recordings. The state vector \(\mathbf{x}_k\) at time \(k\) includes the track parameters:
+\begin{equation}
+       \mathbf{x}_k = \begin{bmatrix} l_0 \\ l_1 \\ \phi \\ \theta \\ q/p \\ t \end{bmatrix}
+\end{equation}
+
+The state transition model \(\mathbf{F}_{k-1}\) includes the physics of the particle. The evolution of the state vector at step $k$ is linear and is described by a transformation plus a random disturbance,
+\begin{equation}
+    \mathbf{x}_{k|k-1} = \mathbf{F}_{k-1} \mathbf{x}_{k-1|k-1}
+\end{equation}
+
+When a new measurement \(\mathbf{z}_k\) is available, the Kalman filter updates the predicted state using the measurement model \(\mathbf{H}_k\):
+\begin{equation}
+       \mathbf{K}_k = \mathbf{P}_{k|k-1} \mathbf{H}_k^T (\mathbf{H}_k \mathbf{P}_{k|k-1} \mathbf{H}_k^T + \mathbf{R}_k)^{-1}
+\end{equation}
+where \(\mathbf{K}_k\) is the Kalman gain, and \(\mathbf{R}_k\) is the measurement noise covariance.
+
+The updated state estimate and covariance are then:
+\begin{equation}
+       \mathbf{x}_{k|k} = \mathbf{x}_{k|k-1} + \mathbf{K}_k (\mathbf{z}_k - \mathbf{H}_k \mathbf{x}_{k|k-1})
+\end{equation}
+
+\begin{equation}
+       \mathbf{P}_{k|k} = (\mathbf{I} - \mathbf{K}_k \mathbf{H}_k) \mathbf{P}_{k|k-1}
+\end{equation}
+
+As the particle passes through the detector, the Kalman filter dynamically modifies the state and its uncertainty, providing a more accurate estimate of the trajectory at each stage \cite{Fruhwirth1987Dec}.
+
+
+ 
+\section{Machine Learning}
+In particle track fitting, selecting the right method is crucial for accurate results. While traditional methods like the Kalman filter, which uses well-established mathematical techniques, have been effective for years, machine learning has become increasingly valuable. Unlike conventional programs that follow fixed instructions, machine learning algorithms learn from data, similar to how humans refine problem-solving by learning from mistakes. The first instance of machine learning was in 1952 when developers created a self-improving checkers program, highlighting the potential of machine learning \cite{Samuel1959Jul}. Today, these algorithms handle complex patterns and large datasets efficiently, often complementing or even outperforming traditional methods, especially with high-dimensional data or incomplete physics models. Thus, a combination of both approaches is typically used to achieve the best results in track fitting.
+
+
+Traditional methods have a few caveats. Least-squares fitting, for instance, minimises the sum of the squared differences between observed and predicted measurements. While straightforward, it can be computationally intensive and struggles to handle noisy data The Kalman filter, on the other hand, provides optimal estimates in the presence of noise, but it can be slow and cumbersome \cite{Fruhwirth1987Dec, James2006Nov} As particle detectors have become more sophisticated, traditional methods have struggled to keep up, leading researchers to turn to machine learning techniques. These techniques have proven to be highly effective in pattern recognition, parameter estimation, and error reduction.
+
+\subsection{ML in Track Reconstruction}
+
+A study on the use of convolutional neural networks (CNNs) employed a deep CNN to classify neutrino events eliminating the necessity for complete event reconstruction. This method achieved a significant improvement in classification efficiency compared to traditional techniques \cite{CNN}. Building on this subsequent research has further explored the use of CNNs and other deep learning techniques in \cite{CNN2}.
+
+GNNs have gained popularity for their ability to handle graph-structured data, such as the connections between hits in a detector. Track data can be represented as a graph, with the hits being the nodes of the graph and the edges being connected if two nodes are compatible. They are particularly effective in learning relationships between data points and have been used to reconstruct particle tracks and look very promising \cite{murnane2022graph}. Liu et al. \cite{Liu2023Mar} introduced a variant GNN specialised for tracking called Hierarchical GNN, which improved the model's ability to capture long-range dependencies. 
+
+
+In another study, artificial neural networks (ANNs) were used to improve the process of tracking cosmic muons passing through detectors. They found that ANNs outperformed traditional methods for reconstructing the paths of these particles, even when accounting for noise and detection efficiency \cite{Samuel2018Oct}. Additionally, \cite{Alonso-Monsalve2022Nov} showed that deep learning techniques, such as Transformers and recurrent neural networks (RNNs), significantly enhance the accuracy of trajectory fitting and particle kinematics reconstruction in dense detectors, outperforming conventional Bayesian filtering methods.
+
+
+\subsection{The Transformer }\label{subs:Transf}
+The transformer model was introduced in 2017 \cite{Vaswani2017}, with a primary focus on handling sequential data, such as text, more efficiently and effectively. Unlike traditional RNNs, which process sequential data one step at a time, the transformer employs a self-attention mechanism that enables it to selectively focus on specific parts of the input sequence. This is possible because the transformer processes the entire input sequence simultaneously, rather than incrementally, allowing it to capture long-range relationships that might otherwise be missed.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/Self-attention-based-encoding.png}
+    \caption{Transformer Encoder architecture}
+    \label{fig: Transformer encoder}
+\end{figure}
+
+
+The transformer is able to learn input representation through its attention mechanism. Attention was made to help memorise long source sentences in neural machine translation \cite{Bahdanau2014Sep}. The naive traditional way of using an encoder's last hidden state to create a single representation vector is limited to only capture the overall summary of the input sequence. The genius of 'attention' is to create shortcuts between the context vector and the entire input sequence. This allows the model to selectively focus on different parts of the input when generating each output element. Importantly, the weights of these shortcuts are customisable for each output element. This means the model can learn to focus - pay attention - to different parts of the input, depending on what it is trying to generate as the output \cite{Bahdanau2014Sep}. In the Transformer, the attention mechanism uses a Query-Key-Value (QKV) model. Given query matrix \( Q \), key matrix \( K \), and value matrix \( V \), the scaled dot-product attention is calculated as follows:
+   
+\begin{equation}
+    \text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right) V
+\end{equation}  
+
+where \( d_k \) is the dimension of the keys. The softmax function ensures that the attention weights sum to one, allowing the model to focus on the most relevant parts of the input. What makes the Transformer powerful is its ability to capture different types of relationships and interactions - multi-head attention. This is done by splitting the queries, keys, and values into multiple heads, each with its own set of learned linear projections. The attention function is then applied to each head in parallel:
+
+\begin{equation}\label{eq: multiHead}
+     \text{MultiHead}(Q, K, V) = \text{Concat}(\text{head}_1, \ldots, \text{head}_h)W^O
+\end{equation} 
+
+where \( \text{head}_i = \text{Attention}(QW_i^Q, KW_i^K, VW_i^V) \). The outputs of all heads are concatenated and linearly transformed to form the final output. The calculation of self-attention can be expressed as follows
+
+\begin{equation}
+    A = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)
+\end{equation} 
+
+Here, each row of the matrix \( A \) represents the attention weights for a specific token, indicating how much focus should be given to other tokens in the sequence. This mechanism allows the model to consider the context of each hit measurement in the particle's trajectory, thereby understanding the dependencies and relationships between the different measurements along the particle's path. There is an abundance of literature and work being done with and on transformers \cite{Lin2021Jun}. In the field of high-energy physics, use of it is still in its infancy but is gaining traction. Work has been done to show the model's ability to enhance the resolution of the elementary particle track fitting in a dense detector \cite{Alonso-Monsalve2022Nov} and researchers at Berkeley Lab achieved impressive results using pre-trained models for track finding, at 100\% classification accuracy within a 20\,mm range \cite{BibEntry2024Feb}.
+

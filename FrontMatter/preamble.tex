@@ -1,0 +1,138 @@
+
+% \usepackage{etex} % fix for using xy and tikz in the same document
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[round]{natbib}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{latexsym}
+\usepackage{parskip}
+\usepackage{enumerate}
+\usepackage{tikz}
+\usepackage{lipsum}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\usepackage{caption} 
+\usepackage{subcaption} %many figures in one figure (note subfigure and 
+\usepackage{booktabs} % \toprule, \midrule, \bottomrule
+\usepackage{array}    % \newcolumntype
+
+\usepackage{float}  %"H" placement spec, for **really here** (i.e. not float)
+%
+\usepackage{svg}
+
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    backgroundcolor=\color{lightgray},
+    frame=single,
+    columns=fullflexible,
+    keepspaces=true,
+    showspaces=false,
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=true,
+    tabsize=4,
+    keywordstyle=\color{red}
+}
+
+
+
+% Fix spacing before theorem environments
+\makeatletter\def\thm@space@setup{%
+  \thm@preskip=1.2\parskip \thm@postskip=0pt
+  }
+%\makeatother
+% Reduce space before proof
+%\makeatletter
+\renewenvironment{proof}[1][\proofname]{\par
+  \vspace{-\topsep}% remove the space after the theorem
+  \pushQED{\qed}%
+  \normalfont
+  \topsep0pt \partopsep0pt % no space before
+  \trivlist
+  \item[\hskip\labelsep
+        \itshape
+    #1\@addpunct{.}]\ignorespaces
+}{%
+  \popQED\endtrivlist\@endpefalse
+  \addvspace{6pt plus 6pt} % some space after
+}
+\makeatother
+
+\usepackage{tcolorbox}
+\tcbuselibrary{minted,breakable,xparse,skins}
+
+\definecolor{bg}{gray}{0.95}
+\DeclareTCBListing{mintedbox}{O{}m!O{}}{%
+  breakable=true,
+  listing engine=minted,
+  listing only,
+  minted language=#2,
+  minted style=default,
+  minted options={%
+    linenos,
+    gobble=0,
+    breaklines=true,
+    breakafter=,,
+    fontsize=\small,
+    numbersep=8pt,
+    #1},
+  boxsep=0pt,
+  left skip=0pt,
+  right skip=0pt,
+  left=25pt,
+  right=0pt,
+  top=3pt,
+  bottom=3pt,
+  arc=5pt,
+  leftrule=0pt,
+  rightrule=0pt,
+  bottomrule=2pt,
+  toprule=2pt,
+  colback=bg,
+  colframe=orange!70,
+  enhanced,
+  overlay={%
+    \begin{tcbclipinterior}
+    \fill[orange!20!white] (frame.south west) rectangle ([xshift=20pt]frame.north west);
+    \end{tcbclipinterior}},
+  #3}
+% 
+% For figures:
+%\usepackage[below,section]{placeins} % use \FloatBarrier in the body to really force a float somewhere. Please limit use.
+
+% For code and algorithms
+% \usepackage{moreverb}   % \verbatimtabinput
+% \usepackage{listings} % more flexible and complicated 
+                        % than moreverb and algorithm
+% 
+% Others
+% \usepackage[all]{xy}  %  if you use this uncomment \usepackage{etex} above to fix a conflict with tikz.
+% \usepackage{sagetex}
+% \usepackage{siunitx} % to typeset numbers, units, align decimals in tables.
+% \usepackage{dcolumn} % less flexible but maybe faster than siunitx above.
+% \usepackage{mathtools} % More maths, e.g. \mathclap.
+%
+% Others may be landscape, longtable, algorithm, algorithmic, etc.
+% 
+% ----------------------------------------------------------------------------
+% An AIMS Essay can use the sectioning commands "\chapter", "\section",
+% "\subsection". No "\subsubsection", "\paragraph", etc. They are disabled.
+% 
+% For Theorems and such, use the environments defined here:
+% \begin{thm}...\end{thm} (or "lem", "defn", etc)
+% 
+% We put the number to the left of the Theorem heading.
+\swapnumbers 
+
+\numberwithin{equation}{section}
+
+

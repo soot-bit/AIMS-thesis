@@ -1,0 +1,127 @@
+%-----------------------------------------------------------------------------
+% Template for AIMS Structured Masters Research Project
+%
+% The fonts, linespacing, numbering, page styles, order
+% of  Title/Abstract/TOC/Body/{Appendices}/Acknowledgements/References 
+% are prescribed as the AIMS house style.
+%
+% Do not change them or add to it without getting approval first.
+% Essays are not accepted if they do not follow house style.
+% This is in preparation for your Masters where the university
+% will be much more strict on the house style.
+%
+%---------------------------------------------------------------------------
+
+
+\documentclass{aimsessay}
+
+
+
+%--------------------Preamble:
+\input{FrontMatter/preamble}
+
+
+%----------------------title:
+\input{FrontMatter/title}
+
+
+
+
+\begin{document}
+
+
+\pagestyle{empty}
+\maketitle
+ 
+
+%-----------Abstract:
+% The abstract is the first thing we want to see. No acknowledgements or 
+% Please write it in English and in your mother tongue.
+% An abstract should be less than half a page, so that both abstracts 
+% (that is both languages) fit onto one page.
+% We number roman numerals until the main body
+
+
+\pagenumbering{roman}
+\input{FrontMatter/abstract}
+
+
+
+% ----------------------contents:
+\tableofcontents
+
+
+
+
+%-------------------------- Body:
+% We switch to arabic numerals here where your page count starts
+% Essays must be close to 30 pages long *starting here* and up to and including
+% the conclcusion. It does not include the acknowledgements or references.
+% 
+% Figures may differ between topics, but they are not there
+% to fill the pages -- they must add meaning.
+% In general most figures should be 0.8 times the width of the page
+% (perhaps wider in total when two or three columns of figures)
+% See the example in chapter one for defining that. Be *consistent*
+% in your presentation of information.
+
+
+\pagenumbering{arabic}
+\pagestyle{myheadings}
+%-----------------------------------------------------------------------------
+% Each chapter goes in a separate file
+% Chapter titles are just examples
+% Always have a question
+% Note the Case Pattern used at AIMS
+
+
+
+%-------------Chapters:
+
+
+
+\input{Chapters/Intro} % Introduction is usually a chapter itself.
+
+\input{Chapters/Literature} % Chapters might go from 2. problem statement, 
+                 % through 3. model, to 4. analysis & results
+                 
+
+\input{Chapters/Datasets}
+
+\input{Chapters/Methodology}
+
+\input{Chapters/Results}
+
+\input{Chapters/conclusion}
+
+
+
+%-----------------------------------------------------------------------------
+% See the acknowledgement.tex file and follow the instructions there.
+\input{acknowledgement}
+
+
+
+
+
+
+
+
+
+%-----------------------------------------------------------------------------
+% Note the errata page is not for now, it is for use during the examination.
+% Not that you're going to have any errata.
+%-----------------------------------------------------------------------------
+% THE BIBLIOGRAPHY 
+% Bibliography styles define how the bibliography is 
+% listed and formatted. This is part of the AIMS house
+% style and is only changed under exceptional circumstances
+\renewcommand{\bibname}{References}
+\nocite{*}
+\bibliographystyle{myabbrvnat}
+\bibliography{references}
+\addcontentsline{toc}{chapter}{References}
+%-----------------------------------------------------------------------------
+
+
+\end{document}

@@ -1,0 +1,92 @@
+\chapter{Methodology}\label{Methodology}
+
+This section outlines the methodology for using transformer models to perform track fitting in particle physics. The input features consist of the hits that particles leave behind as they pass through the detector $x, y,z $. The goal of the transformer model is to predict the momentum of the particle. By harnessing the strong sequential modelling capabilities of transformer architectures, the proposed approach aims to reconstruct particle tracks from the detector hits with high accuracy and speed.
+
+\section{Data Preprocessing and Pipelines}
+
+The only preprocessing applied was to the TrackML dataset, this was selecting tracks with a specific number of hits, choosing those with more than 5 hits. This value was chosen from observing hits count distribution Figure \ref{fig:hits-momentum}, this value provides the model with sufficient information to recognise and learn patterns albeit, it is low enough to make the model robust enough to account for the not being enough tracks. Feature engineering for the TrackML dataset was deliberately avoided to maintain the dataset's integrity. It was a conscious decision to forego feature engineering in both datasets. In the TrackML data, outliers form a huge part of the realistic data. Hence, the hope and aim are also to make the model able to learn the true distribution outliers and rare events. There is also a strong possibility that scaling out would disproportionately affect the rare events/outliers or the entire dataset, and the model would fail to learn and generalise well.  Sequences were padded to a fixed length to ensure uniform input sizes for the transformer model. While padding is not strictly necessary for transformers, it serves as an optimization choice that can improve code execution time in certain cases and when using neural networks for training on toy data. The flexibility of transformers to handle varying sequence lengths is what makes them so attractive for track fitting, as tracks are seldom of the same length. Likewise, no feature engineering was required for the ToyTrack dataset, as the data was already in an ideal, ready to be fed into the model without modifications, thereby preserving inherent patterns and characteristics. 
+
+Using the torch.IterableDataset module for 'on-the-fly' data preprocessing and loading, and using the standard 'torch.Dataset' module as a wrapper to keep the entire dataset in memory, with the choice of approach being task-specific and resource-dependent, and some use cases benefiting from a combination of both methods. For the ToyTrack dataset, the IterableDataset was utilised, allowing for dynamic data generation where the $num\_workers$ hyperparameter did not need to be hard coded and each thread, process, or worker generated a unique simulation every time the $\_\_iter\_\_$ method was called, ensuring efficient and diverse data generation without redundancy, while for the TrackML dataset, manual allocation of workers was necessary to prevent the same worker from retrieving the same event data, which would lead to duplicate data entries. Experiments were conducted with loading the entire dataset into RAM, to accelerate data access times and reduce latency, although it required careful management of memory resources to prevent overflow and ensure stability, with the implementation of these data loading strategies being tailored to the specific needs of each dataset, balancing efficiency, resource utilisation, and the unique characteristics of the data. A lighting data module was made for each dataset so as to eliminate the need to manually handle another pipeline process. 
+
+
+
+\section{Model Architecture}
+The Transformer Encoder model used is described in Section \ref{subs:Transf} and shown in Figure \ref{fig: Transformer encoder}.  The Transformer encoder model was custom-coded using PyTorch to provide greater flexibility and potential for future updates. One optimisation taken advantage of this was stacking all the QKV matrices. The input features (x, y, z) are embedded into a higher-dimensional space using a linear layer to encode more detailed representations. Positional encoding was not necessary since spatial coordinates already provide positional information, allowing the attention mechanism to prioritise hits based on spatial relationships. The embedded sequences pass through multiple transformer encoder layers, each consisting of multi-head self-attention mechanisms and feed-forward neural networks, to capture dependencies between hits at different positions. The final hidden states from the transformer encoder are intended to be rich representations of the target parameters. Mean pooling is applied to these rich representations across the sequence, reducing the dimensionality and summarising the information from all tokens. Finally, this pooled representation is passed through a linear layer to predict the parameters of the particle tracks.
+
+\section{Training Procedure}
+
+The training was with the Lightning framework \cite{Lightning-A.I.2024Jun}. It significantly reduces overhead and automatically implements best practices established by top contributors and users in AI.
+
+\subsection{Loss Function}
+Because this is a regression task, distance losses were used as the metric and for backpropagation optimisation. For training on ToyTrack, mean squared error (MSE) was a good enough loss. The formula for MSE is:
+
+\begin{equation}
+    \text{MSE} = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2
+\end{equation}  
+
+where \( y_i \) is the true value, \(\hat{y}_i\) is the predicted value, and \( n \) is the number of samples. MSE is widely used due to its simplicity and effectiveness in penalising larger errors more heavily.
+
+
+In the TrackML challenge, an evaluation of a custom loss function, quantile loss, was also used which is useful for predicting the conditional quantiles of a response variable. The objective function introduced by \cite{Koenker2007}:
+
+\begin{equation}
+    \min_{\beta(q)} \sum_{i=1}^{n} \rho_q (y_i - x_i' \beta(q))
+\end{equation}
+
+where quantile loss function is piecewise  $\rho_q(u) = u \cdot (q - I(u < 0))$ and \( I(u < 0) \) is the indicator function that is 1 if \( u < 0 \) and 0 otherwise. In a practical algorithmic implementation is simply
+
+\begin{equation}
+    \text{QL} = \frac{1}{n} \sum_{i=1}^{n} \left( \max(q(y_i - \hat{y}_i), (q-1)(y_i - \hat{y}_i)) \right)
+\end{equation} 
+
+
+This loss allows for estimating the variability or distribution of the target variable rather than just its mean. Further work has also been done to implement uncertainty bounds \cite{Chung2020Nov}.
+
+
+\section{Optimisation and Regularisation}
+
+The Adam optimiser with decoupled weight decay, known as AdamW, is used to enhance generalisation performance. In standard Adam, L2 regularisation and weight decay are not equivalent: adding an L2 penalty to the gradient causes the decay to be scaled by the adaptive learning rate, which weakens its effect. AdamW decouples weight decay from the gradient update, applying it directly to the parameters, which has been shown to offer improved regularisation \cite{Loshchilov2017Nov}.
+
+A cosine learning rate schedule, including warm-up steps followed by decay, is employed to further stabilise and optimise the training process \cite{Loshchilov2017Nov}. Gradient clipping is applied to prevent exploding gradients, maintaining stable training dynamics. This technique ensures that the model's parameters do not diverge, which is particularly important during the initial stages of training when gradients can be large.
+
+To prevent overfitting, dropout is incorporated within the transformer layers. This regularisation technique randomly sets activations to zero with a given probability during training, forcing the network to learn more robust features and reducing co-dependency between neurons.
+
+
+\begin{algorithm}
+\caption{Adam with L2 regularisation. The \textcolor{red}{red term} shows the AdamW modification: weight decay is decoupled from the gradient and applied directly to the parameters.}
+\begin{algorithmic}[1]
+\State \textbf{Inputs}  lr:$\alpha$, Betas: $\beta_1, \beta_2$, $\epsilon$, Weight decay:$\lambda$
+\State \textbf{Initialise} timestep $t \gets 0$, Weights $\theta_{t = 0} \in \mathcal{R}^n$, first moment vector $m_{t = 0} \gets 0$, second moment vector $v_{t =  0} \gets 0$, schedule multiplier $\eta_{t =  0} \gets \mathcal{R}$
+\Repeat
+    \State $t \gets t + 1$
+    \State $\nabla f(\theta_{t-1}) \gets \text{SelectBatch}(\theta_{t-1})$ \Comment{select batch and return its corresponding gradient}
+    \State $g_t \gets \nabla f_t(\theta_{t-1}) + \lambda \theta_{t-1}$ \Comment{element-wise operations}
+    \State $m_t \gets \beta_1 m_{t-1} + (1 - \beta_1) g_t$
+    \State $v_t \gets \beta_2 v_{t-1} + (1 - \beta_2) g_t^2$
+    \State $\hat{m}_t \gets \frac{m_t}{1 - \beta_1^t}$ \Comment{$\beta_1$ is taken to the power of $t$}
+    \State $\hat{v}_t \gets \frac{v_t}{1 - \beta_2^t}$ \Comment{$\beta_2$ is taken to the power of $t$}
+    \State $\eta_t \gets \text{SetScheduleMultiplier}(t)$ \Comment{can be fixed, decay}
+    \State $\theta_t \gets \theta_{t-1} - \eta_t \left( \alpha \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} + \textcolor{red}{\lambda \theta_{t-1}} \right)$ \Comment{\textcolor{red}{AdamW: decoupled weight decay}}
+\Until{stopping criterion}
+\State \textbf{Return} optimised $\theta_t$
+\end{algorithmic}
+\end{algorithm}
+
+
+
+\section{Benchmarking and Evaluation}
+
+   
+For analysing and evaluating the model performance, L1 distance (Mean Absolute Error, MAE) is used.
+\begin{equation}
+     \text{MAE} = \frac{1}{n} \sum_{i=1}^{n} |y_i - \hat{y}_i| 
+\end{equation}
+
+
+
+The trained models' performance was benchmarked for the ToyTrack dataset using a Multi-Layer Perceptron (MLP), which assesses how well a basic neural network fits circles to the dataset's tracks. This method was contrasted with a benchmark for circle fitting, which is a least squares regression carried out with the Scipy library. By guaranteeing a baseline comparison, this approach enables a preliminary assessment of the model's track formation prediction accuracy. The Mean Absolute Error (MAE), which calculates the average magnitude of errors in a set of predictions without taking direction into account, offers a simple way to interpret data.
+
+
+In the case for the TrackML dataset presents a more complex challenge due to its higher dimensionality and inherent complexity. Hence, the trained models were benchmarked against a conformal mapping approach, which relies on transforming the complex data into a more manageable form while preserving the inherent relationships between data points. The circle equation $(x - a)^2 + (y - b)^2 = R^2$ is transformed using conformal mapping into $u = \frac{x}{x^2 + y^2}, \quad v = \frac{y}{x^2 + y^2}$. This transformation converts the circular track into a straight line or a parabola in the $(u, v)$ plane, and the fitted line parameters can be used to recover the original circle parameters in the $(x, y)$ space. The equation for the parabola becomes $v = \frac{1}{a} - \frac{u}{R} - u^2 c$, where $c = R - \sqrt{a^2 + b^2 - \Delta}/(2R)$ is the impact parameter. This approach allows for a fast, non-iterative fit, simplifying the computational process while maintaining accuracy \cite{Hansroul1988Jul}. The conformal mapping approach has already been implemented in Python and used in high-energy physics (HEP) \cite{murnane2023influencer}. With these methods, a sort of baseline is established. 
+
+

@@ -1,0 +1,31 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+
+# Output PDFs
+main.pdf
+
+# Inkscape SVG conversion cache
+svg-inkscape/
+
+# Minted cache
+_minted-main/
+main.listing
+
+# Original submission PDF
+oepeng_essay.pdf
+
+# Editor files
+*.swp
+*~
+.DS_Store
